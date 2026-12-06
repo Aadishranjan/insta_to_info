@@ -117,15 +117,7 @@ function readProfile(source, username) {
 }
 
 async function getInstagramProfile(username) {
-  const browser = await (browserPromise ||= (async () => {
-    if (!process.env.VERCEL && !process.env.VERCEL_ENV) return chromium.launch({ headless: true });
-    const serverlessChromium = (await import('@sparticuz/chromium')).default;
-    return chromium.launch({
-      args: serverlessChromium.args,
-      executablePath: await serverlessChromium.executablePath(),
-      headless: true,
-    });
-  })());
+  const browser = await (browserPromise ||= chromium.launch({ headless: true }));
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   try {
     const response = await page.goto(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
