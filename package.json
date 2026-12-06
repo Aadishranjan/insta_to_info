@@ -1,0 +1,17 @@
+{
+  "name": "instagram-userinfo-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small API for profile details visible on public Instagram pages",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "158.0.0",
+    "playwright": "1.65.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
