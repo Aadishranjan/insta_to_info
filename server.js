@@ -126,9 +126,13 @@ async function getInstagramProfile(username) {
       timeout: 30000,
     });
     if (response?.status() === 404) return { error: 'Instagram profile not found', status: 404 };
-    await page.waitForFunction(() => /followers/i.test(document.body.innerText), { timeout: 10000 }).catch(() => {});
-    const html = await page.content();
-    const source = findProfile(html, username);
+    let html = await page.content();
+    let source = findProfile(html, username);
+    if (!source) {
+      await page.waitForFunction(() => /followers/i.test(document.body.innerText), { timeout: 10000 }).catch(() => {});
+      html = await page.content();
+      source = findProfile(html, username);
+    }
     if (!source) {
       const message = html.includes('httpErrorPage')
         ? 'Instagram served an error page instead of profile data. Try again later.'
