@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
@@ -147,20 +148,38 @@ async function getInstagramProfile(username) {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const match = url.pathname.match(/^\/api\/instagram\/([^/]+)\/?$/);
+  const queryApiRequest = url.pathname === '/api' && url.searchParams.get('action') === 'instagram' && url.searchParams.has('username');
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('access-control-allow-origin', '*');
+  res.setHeader('access-control-allow-methods', 'GET, OPTIONS');
+  res.setHeader('access-control-allow-headers', 'x-api-key');
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204).end();
+    return;
+  }
 
   if (req.method === 'GET' && url.pathname === '/health') {
     res.writeHead(200).end(JSON.stringify({ status: 'ok' }));
     return;
   }
 
-  if (req.method !== 'GET' || !match) {
-    res.writeHead(404).end(JSON.stringify({ status: 'Error', message: 'Use GET /api/instagram/:username' }));
+  if (req.method !== 'GET' || (!match && !queryApiRequest)) {
+    res.writeHead(404).end(JSON.stringify({ status: 'Error', message: 'Use GET /api?key=...&action=instagram&username=...' }));
     return;
   }
 
-  const username = decodeURIComponent(match[1]);
+  const expectedApiKey = process.env.YUTABOTS_API_KEY || 'Yutabots';
+  const providedApiKey = queryApiRequest ? url.searchParams.get('key') : req.headers['x-api-key'];
+  const expectedKeyBuffer = Buffer.from(expectedApiKey || '');
+  const providedKeyBuffer = Buffer.from(typeof providedApiKey === 'string' ? providedApiKey : '');
+  if (typeof providedApiKey !== 'string' || providedKeyBuffer.length !== expectedKeyBuffer.length ||
+      !timingSafeEqual(providedKeyBuffer, expectedKeyBuffer)) {
+    res.writeHead(401).end(JSON.stringify({ status: 'Error', message: 'Invalid or missing API key' }));
+    return;
+  }
+
+  const username = queryApiRequest ? url.searchParams.get('username') : decodeURIComponent(match[1]);
   if (!/^[A-Za-z0-9._]{1,30}$/.test(username)) {
     res.writeHead(400).end(JSON.stringify({ status: 'Error', message: 'Invalid Instagram username' }));
     return;

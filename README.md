@@ -13,6 +13,7 @@ npm start
 ```
 
 Set `PORT` to change the default port (`3000`).
+The default API key is `Yutabots`. Set `YUTABOTS_API_KEY` locally or in your hosting provider's environment settings to override it.
 
 ## Deploy
 
@@ -21,8 +22,12 @@ Set `PORT` to change the default port (`3000`).
 
 ## Request
 
-```http
-GET http://localhost:3000/api/instagram/techmasterco
+Open this URL in a browser, replacing the username as needed:
+
+```text
+http://localhost:3000/api?key=Yutabots&action=instagram&username=techmasterco
 ```
+
+The `/api/instagram/:username` route is also available with the API key in the `x-api-key` header. Query-string keys can appear in browser history and server logs.
 
 Success responses use the requested shape. Profile fields Instagram does not expose are `null`. Profile lookup failures return JSON with `status: "false"` and a `message`.
